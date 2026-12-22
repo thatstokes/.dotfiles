@@ -1,6 +1,13 @@
-after-startup-command = ['exec-and-forget borders active_color=0xffe1e3e4 inactive_color=0xff494d64 width=5.0']
+# Focused-window border via JankyBorders (brew install borders).
+# Change colors live by running `borders active_color=...` in a terminal.
+after-startup-command = ['exec-and-forget borders style=round active_color=0xffe1e3e4 inactive_color=0xff494d64 width=6.0']
+
+config-version = 2
 
 start-at-login = true
+
+# Required with config-version 2 (no longer inferred from keybindings).
+persistent-workspaces = ['1', '2', '3']
 
 enable-normalization-flatten-containers = true
 enable-normalization-opposite-orientation-for-nested-containers = true
@@ -13,75 +20,111 @@ default-root-container-orientation = 'auto'
 on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
 automatically-unhide-macos-hidden-apps = true
 
+# If something outside AeroSpace focuses a scratchpad window (clicking a
+# Messages notification, Raycast/Spotlight, the Dock), macOS jumps you to the
+# hidden .scratchpad workspace. This hook bounces you back to where you were
+# and pulls that window to you instead. Expect a brief flicker.
+exec-on-workspace-change = ['/bin/bash', '-c',
+    'aerospace-scratchpad hook pull-window $AEROSPACE_PREV_WORKSPACE $AEROSPACE_FOCUSED_WORKSPACE'
+]
+
+[exec]
+    inherit-env-vars = true
+# OR
+[exec.env-vars]
+    # Replace 'aerospace-scratchpad/install/path' with the actual path from the command above
+    PATH = '/opt/homebrew/bin:${PATH}'
+
+
+# Scratchpad apps always float. Without this, a window that is re-created
+# (e.g. Messages after hitting the red close button) gets tiled, because
+# aerospace-scratchpad only floats windows when moving them *into* the pad.
+[[on-window-detected]]
+    if.app-id = 'com.apple.MobileSMS'
+    run = 'layout floating'
+
+[[on-window-detected]]
+    if.app-id = 'com.spotify.client'
+    run = 'layout floating'
+
 [key-mapping]
     preset = 'qwerty'
 
 [gaps]
-    inner.horizontal = 15
-    inner.vertical =   15
-    outer.left =       15
-    outer.bottom =     15
-    outer.top =        15
-    outer.right =      15
+    inner.horizontal = 10
+    inner.vertical =   10
+    outer.left =       10
+    outer.bottom =     10
+    outer.top =        10
+    outer.right =      10
 
 [mode.main.binding]
-    
-    # open terminal
-    #alt-enter = '''exec-and-forget osascript -e '
-    #tell application "Terminal"
-    #     do script
-    #     activate
-    #end tell'
-    #'''
+
+    # Scratchpad bindings (see scratchpad-toggle.sh)
+    cmd-shift-m = 'exec-and-forget ~/.config/aerospace/scratchpad-toggle.sh Spotify com.spotify.client'
+    cmd-shift-t = 'exec-and-forget ~/.config/aerospace/scratchpad-toggle.sh Messages com.apple.MobileSMS'
 
     # Toggle Spotify Pause
-    alt-shift-p = '''exec-and-forget osascript -e '
+    cmd-shift-p = '''exec-and-forget osascript -e '
         tell application "Spotify"
         playpause
     end tell'
     '''
 
     # open common apps
-    alt-enter = "exec-and-forget open -a /Applications/Alacritty.app"
-    alt-b = "exec-and-forget open -a /Applications/Arc.app"
-    alt-s = "exec-and-forget open -a /Applications/Slack.app"
-    alt-m = "exec-and-forget open -a 'Messages'"
-    alt-a = "exec-and-forget open -a /Applications/ChatGPT.app"
-    alt-f = "exec-and-forget open -a 'Finder'"
+    cmd-shift-enter = "exec-and-forget open -a /Applications/Alacritty.app"
+    cmd-shift-b = "exec-and-forget open -a /Applications/Zen.app"
+    cmd-shift-o = "exec-and-forget open -a /Applications/Obsidian.app"
+    cmd-shift-s = "exec-and-forget open -a /Applications/Slack.app"
+    #cmd-shift-t = "exec-and-forget open -a 'Messages'"
+    #cmd-shift-m = "exec-and-forget open -a /Applications/Spotify.app"
+    cmd-shift-a = "exec-and-forget open -a /Applications/Claude.app"
+    #cmd-shift-o = "exec-and-forget open -a /Applications/Obsidian.app"
+    cmd-shift-f = "exec-and-forget open -a 'Finder'"
 
-    alt-slash = 'layout tiles horizontal vertical'
-    alt-comma = 'layout accordion horizontal vertical'
+    cmd-slash = 'layout tiles horizontal vertical'
+    cmd-comma = 'layout accordion horizontal vertical'
 
-    alt-h = 'focus left' 
-    alt-j = 'focus down' 
-    alt-k = 'focus up'
-    alt-l = 'focus right'
+    cmd-left = 'focus left' 
+    cmd-down = 'focus down' 
+    cmd-up = 'focus up'
+    cmd-right = 'focus right'
     
-    alt-w = 'close'
+    cmd-w = 'close'
 
-    alt-shift-h = 'move left'
-    alt-shift-j = 'move down'
-    alt-shift-k = 'move up'
-    alt-shift-l = 'move right'
+    cmd-shift-left = 'move left'
+    cmd-shift-down = 'move down'
+    cmd-shift-up = 'move up'
+    cmd-shift-right = 'move right'
 
-    alt-minus = 'resize smart -50'
-    alt-equal = 'resize smart +50'
+    # Layout presets (defined at the bottom of layout.sh)
+    ctrl-cmd-1 = 'exec-and-forget ~/.config/aerospace/layout.sh work'
+    ctrl-cmd-2 = 'exec-and-forget ~/.config/aerospace/layout.sh code'
 
-    alt-1 = 'workspace 1'
-    alt-2 = 'workspace 2'
-    alt-3 = 'workspace 3'
+    # Join the focused window with its neighbor into a nested container.
+    # In a side-by-side row this stacks the two windows top/bottom.
+    # e.g. [A|B|C], focus B, ctrl-cmd-left -> A over B on the left, C on the right.
+    ctrl-cmd-left = 'join-with left'
+    ctrl-cmd-down = 'join-with down'
+    ctrl-cmd-up = 'join-with up'
+    ctrl-cmd-right = 'join-with right'
 
-    alt-shift-1 = 'move-node-to-workspace 1'
-    alt-shift-2 = 'move-node-to-workspace 2'
-    alt-shift-3 = 'move-node-to-workspace 3'
+    cmd-minus = 'resize smart -50'
+    cmd-equal = 'resize smart +50'
+
+    ctrl-1 = 'workspace 1'
+    ctrl-2 = 'workspace 2'
+    ctrl-3 = 'workspace 3'
+
+    cmd-shift-1 = 'move-node-to-workspace 1'
+    cmd-shift-2 = 'move-node-to-workspace 2'
+    cmd-shift-3 = 'move-node-to-workspace 3'
     
-    alt-left  = 'workspace prev'
-    alt-right = 'workspace next'
-    alt-tab = 'workspace-back-and-forth'
-    
-    #alt-shift-tab = 'move-workspace-to-monitor --wrap-around next'
+    ctrl-left  = 'workspace prev'
+    ctrl-right = 'workspace next'
+    ctrl-tab = 'workspace-back-and-forth'
 
-    alt-shift-semicolon = 'mode service'
+    cmd-shift-semicolon = 'mode service'
 
 [mode.service.binding]
     esc = ['reload-config', 'mode main']
