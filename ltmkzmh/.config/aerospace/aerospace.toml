@@ -72,14 +72,12 @@ exec-on-workspace-change = ['/bin/bash', '-c',
     '''
 
     # open common apps
-    cmd-shift-enter = "exec-and-forget open -a /Applications/Alacritty.app"
+    cmd-shift-enter = "exec-and-forget open -a /Applications/Rex.app"
     cmd-shift-b = "exec-and-forget open -a /Applications/Zen.app"
-    cmd-shift-o = "exec-and-forget open -a /Applications/Obsidian.app"
     cmd-shift-s = "exec-and-forget open -a /Applications/Slack.app"
     #cmd-shift-t = "exec-and-forget open -a 'Messages'"
     #cmd-shift-m = "exec-and-forget open -a /Applications/Spotify.app"
     cmd-shift-a = "exec-and-forget open -a /Applications/Claude.app"
-    #cmd-shift-o = "exec-and-forget open -a /Applications/Obsidian.app"
     cmd-shift-f = "exec-and-forget open -a 'Finder'"
 
     cmd-slash = 'layout tiles horizontal vertical'
