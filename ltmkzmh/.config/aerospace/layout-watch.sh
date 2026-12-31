@@ -52,16 +52,31 @@ monitors_consistent() {
     return 0
 }
 
+# Apps that live in the scratchpad ("bundle-id:App Name"). After a monitor
+# change macOS can drag their parked (off-screen) windows onto the visible
+# display, and a restart drops them on a normal workspace. So whenever the
+# display mode changes, force them back into the scratchpad.
+SCRATCHPAD_APPS=("com.apple.MobileSMS:Messages" "com.spotify.client:Spotify")
+
+hide_scratchpad() {
+    local entry bundle app id
+    for entry in "${SCRATCHPAD_APPS[@]}"; do
+        bundle="${entry%%:*}"; app="${entry#*:}"
+        for id in $(aerospace list-windows --monitor all --app-bundle-id "$bundle" --format '%{window-id}' 2>/dev/null); do
+            # Hop through workspace 3 first so AeroSpace re-parks the window
+            # even if it already thinks it is in the scratchpad.
+            aerospace move-node-to-workspace --window-id "$id" 3 >/dev/null 2>&1
+            aerospace layout --window-id "$id" floating >/dev/null 2>&1
+        done
+        aerospace-scratchpad move "^${app}\$" >> "$LOG" 2>&1
+    done
+}
+
 # Restart AeroSpace, put the scratchpad apps that were hidden back in the
 # scratchpad, and re-apply the layout presets.
 recover() {
     log "recovering: restarting AeroSpace ($(snapshot))"
-    local parked app i
-    # Remember which apps were parked in the scratchpad (restart drops them
-    # onto a normal workspace).
-    parked=$(aerospace list-windows --all --format '%{workspace} %{app-name}' 2>/dev/null |
-        awk '$1 ~ /^\.scratchpad/ {$1=""; sub(/^ /,""); print}' | sort -u)
-
+    local i
     osascript -e 'quit app "AeroSpace"' >/dev/null 2>&1
     for i in $(seq 40); do pgrep -x AeroSpace >/dev/null || break; sleep 0.5; done
     open -a AeroSpace
@@ -78,11 +93,9 @@ recover() {
         return 1
     fi
 
-    while read -r app; do
-        [ -n "$app" ] && aerospace-scratchpad move "^${app}\$" >> "$LOG" 2>&1
-    done <<< "$parked"
-
+    hide_scratchpad
     "$DIR/layout.sh" --refresh >> "$LOG" 2>&1
+    sleep 2; hide_scratchpad   # macOS can reposition windows a moment later
     log "recovery done: $(snapshot)"
 }
 
@@ -148,5 +161,7 @@ while sleep 3; do
     last=$cur
     stable=0
     "$DIR/layout.sh" --refresh >> "$LOG" 2>&1
+    hide_scratchpad
+    sleep 2; hide_scratchpad   # macOS can reposition windows a moment later
     log "refresh done: $(snapshot)"
 done
